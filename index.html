@@ -190,7 +190,7 @@ const end = DEMO ? new Date(Date.now() + 12000) : new Date(2026, 11, 18, 16, 0, 
 const $ = id => document.getElementById(id);
 $('lights').innerHTML = '<i></i>'.repeat(18);
 
-const guitarMsgs = ['Zizi, ma este már gitározhatsz!', 'Ma akkordok jönnek, nem e-mailek!', 'Hangold a gitárt, mindjárt!', 'Az ünnepekre megtanulod a karácsonyi dalokat!', 'Pling-plang!'];
+const guitarMsgs = ['Zizi, ma este már gitározhatsz!', 'Ma akkordok jönnek, nem e-mailek!', 'Hangold a gitárt, mindjárt!', 'Az ünnepekre megtanulod a karácsonyi dalokat!', 'Pling-plang!', 'Néha rockosan is tolom!'];
 const waitMsgs = ['Hajrá, Zizi!', 'Zizi, kitartás!', 'Zizi, mindjárt szabad vagy!', 'Zizi, ezt is kibírod!', 'Kitartás, mindjárt!', 'Már csak egy kávényi idő!', 'Ne nézd az órát… jó, nézd.', 'Valahol már sül a bejgli.', 'Én is nagyon várom!', 'Hajrá, ez az utolsó nap!', 'Hó van, hó van!', 'Már pakolom a bőröndöt.', 'Szia munka, jövőre jövünk!', 'Még egy kicsit kibírjuk!', ...guitarMsgs];
 const lastMin = ['Zizi, készülj!', 'Mindjárt! Mindjárt!', 'Készülj, jön!', 'Utolsó perc!', 'Már érzem a pihenést!'];
 const partyMsgs = ['Pengess, Zizi!', 'Jöhet a gitár!', 'Boldog karácsonyt, Zizi!', 'Zizi, pihi!', 'Ügyes voltál, Zizi!', 'HURRÁ!', 'Vége idénre!', 'Boldog karácsonyt!', 'Pihi!', 'Kellemes ünnepeket!', 'Jár a szünet!', 'Jöhet a bejgli!'];
@@ -280,6 +280,32 @@ const SONGS = [
   { n: 'Csendes éj', b: .26, d: 1.56, m: '/C G4-3 A4-1 G4-2 /C E4-6 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G B4-6 /C C5-4 C5-2 /C G4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G F5-3 D5-1 B4-2 /C C5-6 /C E5-6 /C C5-3 G4-1 E4-2 /G G4-3 F4-1 D4-2 /C C4-12' },
   { n: 'We Wish You a Merry Christmas', b: .4, d: 1.2, m: 'D4-1 /G G4-1 G4-.5 A4-.5 G4-.5 F#4-.5 /C E4-1 E4-1 E4-1 /A A4-1 A4-.5 B4-.5 A4-.5 G4-.5 /D F#4-1 D4-1 D4-1 /Em B4-1 B4-.5 C5-.5 B4-.5 A4-.5 /C G4-1 E4-1 D4-.5 D4-.5 /D E4-1 A4-1 F#4-1 /G G4-3' }
 ];
+SONGS.push({ n: 'Jingle Bells, rockosan', b: .27, d: .8, rock: true, m: SONGS[0].m });
+const POWER = { C: [130.81, 196, 261.63], F: [174.61, 261.63, 349.23], G: [98, 146.83, 196], D: [146.83, 220, 293.66] };
+const chains = {};
+function amp(k, vol) {
+  if (chains[k]) return chains[k];
+  const ws = ac.createWaveShaper(), n = 2048, c = new Float32Array(n);
+  for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; c[i] = (1 + k) * x / (1 + k * Math.abs(x)); }
+  ws.curve = c;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
+  const g = ac.createGain(); g.gain.value = vol;
+  ws.connect(lp).connect(g).connect(ac.destination);
+  return chains[k] = ws;
+}
+function drum(kind, t) {
+  if (kind === 'k') {
+    const o = ac.createOscillator(), gn = ac.createGain();
+    o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .15);
+    gn.gain.setValueAtTime(.7, t); gn.gain.exponentialRampToValueAtTime(.001, t + .2);
+    o.connect(gn).connect(ac.destination); o.start(t); o.stop(t + .25); srcs.push(o); return;
+  }
+  const len = kind === 's' ? .16 : .05, b = ac.createBuffer(1, Math.floor(ac.sampleRate * len), ac.sampleRate), y = b.getChannelData(0);
+  for (let i = 0; i < y.length; i++) y[i] = (Math.random() * 2 - 1) * (1 - i / y.length);
+  const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), gn = ac.createGain();
+  src.buffer = b; hp.type = 'highpass'; hp.frequency.value = kind === 's' ? 900 : 7000; gn.gain.value = kind === 's' ? .35 : .1;
+  src.connect(hp).connect(gn).connect(ac.destination); src.start(t); srcs.push(src);
+}
 const CHORD = { C: [130.81, 164.81, 196, 261.63, 329.63], F: [87.31, 130.81, 174.61, 220, 261.63], G: [98, 123.47, 146.83, 196, 246.94, 392], D: [146.83, 220, 293.66, 369.99], Em: [82.41, 123.47, 164.81, 196, 246.94, 329.63], A: [110, 164.81, 220, 277.18, 329.63] };
 function hz(n) {
   const m = n.match(/^([A-G])(#?)(\d)$/), k = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0);
@@ -311,8 +337,23 @@ function playSong() {
     stopSong();
     let t = ac.currentTime + .08;
     for (const x of song.m.split(' ')) {
-      if (x[0] === '/') { CHORD[x.slice(1)].forEach((f, j) => pluck(f, t + j * .02, .045)); continue; }
-      const [n, d] = x.split('-'); pluck(hz(n), t, .26); t += d * song.b;
+      if (x[0] === '/') {
+        if (song.rock) {
+          const pc = POWER[x.slice(1)];
+          for (let e = 0; e < 8; e++) {
+            const te = t + e * song.b / 2;
+            pc.forEach((f, j) => pluck(f, te + j * .005, .35, amp(40, .2), .18));
+            drum('h', te);
+            if (e % 4 === 0) drum('k', te);
+            if (e % 4 === 2) drum('s', te);
+          }
+        } else CHORD[x.slice(1)].forEach((f, j) => pluck(f, t + j * .02, .045));
+        continue;
+      }
+      const [n, d] = x.split('-');
+      if (song.rock) pluck(hz(n) * 2, t, .3, amp(12, .16), Math.min(1.2, d * song.b + .15));
+      else pluck(hz(n), t, .26);
+      t += d * song.b;
     }
     playing = i; peng.classList.add('playing'); $('crew').style.setProperty('--dance', song.d + 's'); $('crew').classList.add('dancing');
     songT = setTimeout(() => { peng.classList.remove('playing'); $('crew').classList.remove('dancing'); playing = null; srcs = []; }, (t - ac.currentTime) * 1000 + 900);
@@ -328,12 +369,14 @@ function strum(ch, delay, up) {
     list.forEach((f, i) => pluck(f, t0 + i * .022, up ? .09 : .16));
   } catch (e) {}
 }
-function pluck(f, t, g) {
-  const sr = ac.sampleRate, len = Math.floor(sr * 1.6), b = ac.createBuffer(1, len, sr), y = b.getChannelData(0), N = Math.round(sr / f);
+function pluck(f, t, g, out, dur) {
+  dur = dur || 1.6;
+  const sr = ac.sampleRate, len = Math.floor(sr * dur), b = ac.createBuffer(1, len, sr), y = b.getChannelData(0), N = Math.round(sr / f);
   for (let i = 0; i < N; i++) y[i] = Math.random() * 2 - 1;
   for (let i = N; i < len; i++) y[i] = .996 * .5 * (y[i - N] + y[i - N + 1]);
   const src = ac.createBufferSource(), gn = ac.createGain();
-  src.buffer = b; gn.gain.value = g; src.connect(gn).connect(ac.destination); src.start(t); srcs.push(src);
+  src.buffer = b; gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur);
+  src.connect(gn).connect(out || ac.destination); src.start(t); srcs.push(src);
 }
 
 /* hó + konfetti */
