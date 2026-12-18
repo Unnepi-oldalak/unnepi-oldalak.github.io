@@ -86,6 +86,8 @@ repeating-linear-gradient(180deg,transparent 0 4px,#e9dcc0cc 4px 5px),repeating-
 .party .fig:nth-child(2) svg{animation-delay:.15s}.party .fig:nth-child(3) svg{animation-delay:.3s}.party .fig:nth-child(4) svg{animation-delay:.45s}
 @keyframes jump{0%,100%{transform:translateY(0) scale(1.05,.92)}15%{transform:translateY(0) scale(.95,1.06)}50%{transform:translateY(-38%) rotate(6deg)}80%{transform:translateY(0) rotate(-3deg)}}
 .fig.hop svg{animation:jump .7s 2}
+.fig.wave svg{animation:wiggle .28s ease-in-out 5}
+@keyframes wiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
 .bub{position:absolute;bottom:100%;left:50%;transform:translate(-50%,6px) scale(.6);background:#fff;color:#16244d;font-weight:700;font-size:clamp(13px,3.4vw,16px);line-height:1.2;padding:7px 12px;border-radius:14px;width:max-content;max-width:min(200px,44vw);opacity:0;transition:.3s;pointer-events:none;box-shadow:0 4px 12px #0005}
 .bub::after{content:"";position:absolute;top:100%;left:50%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff}
 .bub.on{opacity:1;transform:translate(-50%,-6px) scale(1)}
@@ -189,7 +191,7 @@ const $ = id => document.getElementById(id);
 $('lights').innerHTML = '<i></i>'.repeat(18);
 
 const guitarMsgs = ['Zizi, ma este már gitározhatsz!', 'Ma akkordok jönnek, nem e-mailek!', 'Hangold a gitárt, mindjárt!', 'Az ünnepekre megtanulod a karácsonyi dalokat!', 'Pling-plang!'];
-const waitMsgs = ['Bökj a pingvinre, karácsonyi dalt pengetek!', 'Hajrá, Zizi!', 'Zizi, kitartás!', 'Zizi, mindjárt szabad vagy!', 'Zizi, ezt is kibírod!', 'Kitartás, mindjárt!', 'Már csak egy kávényi idő!', 'Ne nézd az órát… jó, nézd.', 'Valahol már sül a bejgli.', 'Én is nagyon várom!', 'Hajrá, ez az utolsó nap!', 'Hó van, hó van!', 'Már pakolom a bőröndöt.', 'Szia munka, jövőre jövünk!', 'Még egy kicsit kibírjuk!', ...guitarMsgs];
+const waitMsgs = ['Hajrá, Zizi!', 'Zizi, kitartás!', 'Zizi, mindjárt szabad vagy!', 'Zizi, ezt is kibírod!', 'Kitartás, mindjárt!', 'Már csak egy kávényi idő!', 'Ne nézd az órát… jó, nézd.', 'Valahol már sül a bejgli.', 'Én is nagyon várom!', 'Hajrá, ez az utolsó nap!', 'Hó van, hó van!', 'Már pakolom a bőröndöt.', 'Szia munka, jövőre jövünk!', 'Még egy kicsit kibírjuk!', ...guitarMsgs];
 const lastMin = ['Zizi, készülj!', 'Mindjárt! Mindjárt!', 'Készülj, jön!', 'Utolsó perc!', 'Már érzem a pihenést!'];
 const partyMsgs = ['Pengess, Zizi!', 'Jöhet a gitár!', 'Boldog karácsonyt, Zizi!', 'Zizi, pihi!', 'Ügyes voltál, Zizi!', 'HURRÁ!', 'Vége idénre!', 'Boldog karácsonyt!', 'Pihi!', 'Kellemes ünnepeket!', 'Jár a szünet!', 'Jöhet a bejgli!'];
 
@@ -197,7 +199,23 @@ const figs = [...document.querySelectorAll('.fig')];
 const pad = n => String(n).padStart(2, '0');
 let done = false;
 
+/* amíg Zizi nem bökött rá egyikre sem, időnként hívogatják */
+let touched = false;
+const V = matchMedia('(pointer: coarse)').matches ? ['Érints meg', 'Bökj meg'] : ['Kattints rám', 'Klikkelj rám'];
+const hintMsgs = [
+  [V[0] + ', Zizi!', V[1] + ', boingolok!', 'Psszt, Zizi! ' + V[0] + '!'],
+  [V[0] + ', karácsonyi dalt pengetek!', 'Zizi, ' + V[1].toLowerCase() + ', és gitározom!', V[0] + ', Jingle Bells jön!'],
+  [V[0] + ', csilingelek!', 'Zizi, ' + V[1].toLowerCase() + '!', 'Engem is ' + (V[0][0] === 'É' ? 'megérinthetsz' : 'megkattinthatsz') + '!'],
+  [V[0] + ', nyikkanok!', V[1] + ', Zizi!', 'Mézeskalács vagyok, ' + V[0].toLowerCase() + '!']
+];
+function hint() {
+  const i = Math.floor(Math.random() * figs.length), f = figs[i], b = f.querySelector('.bub');
+  b.textContent = hintMsgs[i][Math.floor(Math.random() * hintMsgs[i].length)];
+  f.classList.remove('wave'); void f.offsetWidth; f.classList.add('wave');
+  b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 3000);
+}
 function say(list) {
+  if (!touched && Math.random() < .45) return hint();
   const f = figs[Math.floor(Math.random() * figs.length)];
   const b = f.querySelector('.bub');
   b.textContent = list[Math.floor(Math.random() * list.length)];
@@ -232,7 +250,8 @@ function celebrate() {
 }
 
 figs.forEach(f => f.addEventListener('click', () => {
-  f.classList.remove('hop'); void f.offsetWidth; f.classList.add('hop');
+  touched = true;
+  f.classList.remove('hop', 'wave'); void f.offsetWidth; f.classList.add('hop');
   const b = f.querySelector('.bub');
   const isG = f.dataset.n === '1';
   b.textContent = (l => l[Math.floor(Math.random() * l.length)])(isG ? guitarMsgs : done ? partyMsgs : waitMsgs);
@@ -373,7 +392,7 @@ setInterval(() => {
   const left = (end - Date.now()) / 1000;
   say(done ? partyMsgs : left <= 60 ? lastMin : waitMsgs);
 }, 3500);
-setTimeout(() => say(done ? partyMsgs : waitMsgs), 800);
+setTimeout(hint, 2500);
 }
 </script>
 </body>
