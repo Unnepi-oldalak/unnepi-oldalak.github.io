@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Mindjárt vége idénre</title>
+<title>Zizi, mindjárt vége idénre!</title>
 <meta name="claude:search" content="Ünnepi visszaszámláló a mai munkanap végéig, délután 16:00-ig, másodpercenként frissülő nagy órával. Havas éjszakai tájon cuki figurák (hóember, pingvin, rénszarvas, mézeskalács-figura) várakoznak és beszólnak, a munkanap haladását mézeskalács csík mutatja. Amikor letelik az idő, a figurák ugrálnak, konfetti hull és kellemes ünnepeket kívánnak. Karácsonyi munkaévzáró countdown, amit el lehet küldeni a kollégáknak.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2720%27 r=%2711%27 fill=%27%23fff%27/%3E%3Ccircle cx=%2716%27 cy=%278%27 r=%277%27 fill=%27%23fff%27/%3E%3Cpath d=%27M16 8l6 1.5-6 1.5z%27 fill=%27%23f77f00%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -48,8 +48,8 @@ h1{font-size:clamp(28px,6vw,50px);line-height:1.05;margin:10px 0 6px;font-weight
 .done h1{color:var(--gold)}
 </style>
 <main id="app">
-  <h1 id="title">Ma már csak ennyit kell kibírni!</h1>
-  <p class="sub" id="sub">16:00-kor vége idénre a munkának. Utána jöhet a megérdemelt pihenés, a karácsony és az ünnepek.</p>
+  <h1 id="title">Zizi, ma már csak ennyit kell kibírni!</h1>
+  <p class="sub" id="sub">16:00-kor vége idénre a munkának, Zizi. Utána jöhet a megérdemelt pihenés, a karácsony és az ünnepek.</p>
   <div class="clock" id="clock">
     <div class="unit"><span class="num" id="h">--</span><span class="lab">óra</span></div>
     <span class="colon">:</span>
@@ -172,9 +172,9 @@ const end = DEMO ? new Date(Date.now() + 12000) : new Date(2026, 11, 18, 16, 0, 
 const $ = id => document.getElementById(id);
 $('lights').innerHTML = '<i></i>'.repeat(18);
 
-const waitMsgs = ['Kitartás, mindjárt!', 'Már csak egy kávényi idő!', 'Ne nézd az órát… jó, nézd.', 'Valahol már sül a bejgli.', 'Én is nagyon várom!', 'Hajrá, ez az utolsó nap!', 'Hó van, hó van!', 'Már pakolom a bőröndöt.', 'Szia munka, jövőre jövünk!', 'Még egy kicsit kibírjuk!'];
-const lastMin = ['Mindjárt! Mindjárt!', 'Készülj, jön!', 'Utolsó perc!', 'Már érzem a pihenést!'];
-const partyMsgs = ['HURRÁ!', 'Vége idénre!', 'Boldog karácsonyt!', 'Pihi!', 'Kellemes ünnepeket!', 'Jár a szünet!', 'Jöhet a bejgli!'];
+const waitMsgs = ['Hajrá, Zizi!', 'Zizi, kitartás!', 'Zizi, mindjárt szabad vagy!', 'Zizi, ezt is kibírod!', 'Kitartás, mindjárt!', 'Már csak egy kávényi idő!', 'Ne nézd az órát… jó, nézd.', 'Valahol már sül a bejgli.', 'Én is nagyon várom!', 'Hajrá, ez az utolsó nap!', 'Hó van, hó van!', 'Már pakolom a bőröndöt.', 'Szia munka, jövőre jövünk!', 'Még egy kicsit kibírjuk!'];
+const lastMin = ['Zizi, készülj!', 'Mindjárt! Mindjárt!', 'Készülj, jön!', 'Utolsó perc!', 'Már érzem a pihenést!'];
+const partyMsgs = ['Boldog karácsonyt, Zizi!', 'Zizi, pihi!', 'Ügyes voltál, Zizi!', 'HURRÁ!', 'Vége idénre!', 'Boldog karácsonyt!', 'Pihi!', 'Kellemes ünnepeket!', 'Jár a szünet!', 'Jöhet a bejgli!'];
 
 const figs = [...document.querySelectorAll('.fig')];
 const pad = n => String(n).padStart(2, '0');
@@ -208,15 +208,15 @@ function celebrate() {
   document.body.classList.add('done');
   $('app').classList.add('done');
   $('crew').classList.add('party');
-  $('title').textContent = 'Vége! Kibírtuk!';
-  $('sub').textContent = 'Lejárt a munka idénre. Jöhet a megérdemelt pihenés, a karácsony és az ünnepek. Kellemes ünnepeket!';
+  $('title').textContent = 'Vége, Zizi! Kibírtad!';
+  $('sub').textContent = 'Lejárt a munka idénre, Zizi. Jöhet a megérdemelt pihenés, a karácsony és az ünnepek. Kellemes ünnepeket!';
   burst(220);
 }
 
 figs.forEach(f => f.addEventListener('click', () => {
   f.classList.remove('hop'); void f.offsetWidth; f.classList.add('hop');
   const b = f.querySelector('.bub');
-  b.textContent = (done ? partyMsgs : waitMsgs)[Math.floor(Math.random() * 7)];
+  b.textContent = (l => l[Math.floor(Math.random() * l.length)])(done ? partyMsgs : waitMsgs);
   b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 2400);
 }));
 $('again').addEventListener('click', () => burst(180));
