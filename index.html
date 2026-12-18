@@ -20,7 +20,7 @@ body{margin:0;background:linear-gradient(var(--sky) 0%,var(--sky2) 70%,#2c4c8f 1
 
 <style>
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
-.deco{position:relative;height:96px;z-index:4;pointer-events:none;overflow:hidden}
+.deco{position:relative;flex:none;height:96px;z-index:4;pointer-events:none;overflow:hidden}
 .garland{position:absolute;left:-12px;right:-12px;top:0;height:42px;filter:drop-shadow(0 4px 3px #0007);
 background:radial-gradient(circle at 50% 0,#2f9152 0 16px,transparent 17px) 0 0/24px 42px repeat-x,radial-gradient(circle at 50% 0,#1c6338 0 22px,transparent 23px) 12px 0/24px 42px repeat-x,radial-gradient(circle at 50% 0,#14492a 0 27px,transparent 28px) 5px 0/32px 42px repeat-x}
 .lights{position:absolute;left:0;right:0;top:12px;display:flex;justify-content:space-around;padding:0 4px}
@@ -111,6 +111,12 @@ repeating-linear-gradient(180deg,transparent 0 4px,#e9dcc0cc 4px 5px),repeating-
 .done .foot button{display:inline-block}
 #play{background:#2a9d8f;box-shadow:0 4px 0 #1d6f65;margin-right:8px}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (orientation:landscape) and (max-height:520px){
+  .deco{height:64px}.orn::before{height:calc(var(--l) / 2)}
+  h1{font-size:clamp(22px,7vh,34px);margin:2px 0}.sub{display:none}h1{margin-bottom:8px}
+  .num{font-size:clamp(32px,13vh,56px)}.lab{font-size:12px}.colon{font-size:clamp(30px,12vh,56px)}
+  .prog{margin-top:12px}.crew{padding-top:34px}.fig{width:clamp(50px,8vw,72px)}.ground{height:36px}
+}
 </style>
 <section class="scene" id="scene">
   <div class="crew" id="crew">
@@ -330,22 +336,30 @@ function hz(n) {
   const m = n.match(/^([A-G])(#?)(\d)$/), k = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0);
   return 440 * 2 ** ((k + 12 * (+m[3] + 1) - 69) / 12);
 }
-let lastTry = 0;
+/* Ablak- vagy appváltás után a böngésző (főleg iPhone-on) "beragasztja" a hangot,
+   és a régi hangkimenet akkor sem szól, ha azt mondja, hogy fut. Ezért ilyenkor
+   a következő érintésnél mindig vadonatúj hangkimenetet nyitunk. */
+let stale = false, lastCT = -1, lastWall = 0;
+function freshAudio() {
+  if (ac) { try { ac.close(); } catch (e) {} }
+  ac = null; for (const k in chains) delete chains[k];
+}
 function audio() {
-  /* ha a hang ablakváltás után sem indul újra, új hangkimenetet nyit */
-  if (ac && (ac.state === 'closed' || (ac.state !== 'running' && lastTry && Date.now() - lastTry > 1200))) {
-    try { ac.close(); } catch (e) {}
-    ac = null; for (const k in chains) delete chains[k];
+  if (ac) {
+    const now = performance.now(), stuck = ac.state === 'running' && ac.currentTime === lastCT && now - lastWall > 400;
+    if (stale || stuck || ac.state === 'closed' || ac.state === 'interrupted') freshAudio();
   }
+  stale = false;
   if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); }
-  if (ac.state !== 'running') { lastTry = lastTry || Date.now(); ac.resume().then(() => { lastTry = 0; }, () => {}); } else lastTry = 0;
+  if (ac.state !== 'running') ac.resume().catch(() => {});
   const u = ac.createBufferSource(); u.buffer = ac.createBuffer(1, 1, 22050); u.connect(ac.destination); u.start(0);
+  lastCT = ac.currentTime; lastWall = performance.now();
   return ac;
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (playing !== null) stopSong(); }
-  else if (ac && ac.state !== 'running') { lastTry = Date.now(); ac.resume().then(() => { lastTry = 0; }, () => {}); }
-});
+function goneAway() { stale = true; if (playing !== null) stopSong(); }
+document.addEventListener('visibilitychange', () => { if (document.hidden) goneAway(); });
+addEventListener('pagehide', goneAway);
+addEventListener('blur', () => { stale = true; });
 /* cuki hangok a többi figurának */
 function tone(type, f0, f1, t, dur, g) {
   const o = ac.createOscillator(), gn = ac.createGain();
