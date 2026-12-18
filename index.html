@@ -79,6 +79,9 @@ repeating-linear-gradient(180deg,transparent 0 4px,#e9dcc0cc 4px 5px),repeating-
 .strum{transform-box:view-box;transform-origin:92px 86px;animation:strum .45s ease-in-out infinite alternate}
 @keyframes strum{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
 .hurry .strum{animation-duration:.2s}.party .strum{animation-duration:.14s}.fig.playing .strum{animation-duration:.16s}
+.dancing .fig:not([data-n="1"]) svg{animation:dance var(--dance,1.4s) ease-in-out infinite}
+.dancing .fig:nth-child(3) svg{animation-delay:calc(var(--dance,1.4s) / -2)}
+@keyframes dance{0%,100%{transform:rotate(-7deg) translateX(-4%)}25%{transform:rotate(0) translateY(-5%)}50%{transform:rotate(7deg) translateX(4%)}75%{transform:rotate(0) translateY(-5%)}}
 .party .fig svg{animation:jump .7s cubic-bezier(.3,.7,.4,1) infinite}
 .party .fig:nth-child(2) svg{animation-delay:.15s}.party .fig:nth-child(3) svg{animation-delay:.3s}.party .fig:nth-child(4) svg{animation-delay:.45s}
 @keyframes jump{0%,100%{transform:translateY(0) scale(1.05,.92)}15%{transform:translateY(0) scale(.95,1.06)}50%{transform:translateY(-38%) rotate(6deg)}80%{transform:translateY(0) rotate(-3deg)}}
@@ -233,6 +236,9 @@ figs.forEach(f => f.addEventListener('click', () => {
   const b = f.querySelector('.bub');
   const isG = f.dataset.n === '1';
   b.textContent = (l => l[Math.floor(Math.random() * l.length)])(isG ? guitarMsgs : done ? partyMsgs : waitMsgs);
+  if (f.dataset.n === '0') boing();
+  if (f.dataset.n === '2') bells();
+  if (f.dataset.n === '3') squeak();
   if (isG) {
     if (playing !== null) { stopSong(); b.textContent = 'Jó, abbahagyom!'; }
     else b.textContent = '\u266A ' + playSong() + ' \u266A';
@@ -251,9 +257,9 @@ $('play').addEventListener('click', () => {
 let ac, srcs = [], playing = null, songT, nextSong = 0;
 /* régi, közkincs karácsonyi dallamok: hang-hossz (ütésben), /X = kísérő akkord */
 const SONGS = [
-  { n: 'Jingle Bells', b: .34, m: '/C E4-1 E4-1 E4-2 /C E4-1 E4-1 E4-2 /C E4-1 G4-1 C4-1.5 D4-.5 /C E4-4 /F F4-1 F4-1 F4-1.5 F4-.5 /C F4-1 E4-1 E4-1 E4-.5 E4-.5 /D E4-1 D4-1 D4-1 E4-1 /G D4-2 G4-2 /C E4-1 E4-1 E4-2 /C E4-1 E4-1 E4-2 /C E4-1 G4-1 C4-1.5 D4-.5 /C E4-4 /F F4-1 F4-1 F4-1.5 F4-.5 /C F4-1 E4-1 E4-1 E4-.5 E4-.5 /G G4-1 G4-1 F4-1 D4-1 /C C4-4' },
-  { n: 'Csendes éj', b: .26, m: '/C G4-3 A4-1 G4-2 /C E4-6 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G B4-6 /C C5-4 C5-2 /C G4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G F5-3 D5-1 B4-2 /C C5-6 /C E5-6 /C C5-3 G4-1 E4-2 /G G4-3 F4-1 D4-2 /C C4-12' },
-  { n: 'We Wish You a Merry Christmas', b: .4, m: 'D4-1 /G G4-1 G4-.5 A4-.5 G4-.5 F#4-.5 /C E4-1 E4-1 E4-1 /A A4-1 A4-.5 B4-.5 A4-.5 G4-.5 /D F#4-1 D4-1 D4-1 /Em B4-1 B4-.5 C5-.5 B4-.5 A4-.5 /C G4-1 E4-1 D4-.5 D4-.5 /D E4-1 A4-1 F#4-1 /G G4-3' }
+  { n: 'Jingle Bells', b: .34, d: 1.36, m: '/C E4-1 E4-1 E4-2 /C E4-1 E4-1 E4-2 /C E4-1 G4-1 C4-1.5 D4-.5 /C E4-4 /F F4-1 F4-1 F4-1.5 F4-.5 /C F4-1 E4-1 E4-1 E4-.5 E4-.5 /D E4-1 D4-1 D4-1 E4-1 /G D4-2 G4-2 /C E4-1 E4-1 E4-2 /C E4-1 E4-1 E4-2 /C E4-1 G4-1 C4-1.5 D4-.5 /C E4-4 /F F4-1 F4-1 F4-1.5 F4-.5 /C F4-1 E4-1 E4-1 E4-.5 E4-.5 /G G4-1 G4-1 F4-1 D4-1 /C C4-4' },
+  { n: 'Csendes éj', b: .26, d: 1.56, m: '/C G4-3 A4-1 G4-2 /C E4-6 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G B4-6 /C C5-4 C5-2 /C G4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G F5-3 D5-1 B4-2 /C C5-6 /C E5-6 /C C5-3 G4-1 E4-2 /G G4-3 F4-1 D4-2 /C C4-12' },
+  { n: 'We Wish You a Merry Christmas', b: .4, d: 1.2, m: 'D4-1 /G G4-1 G4-.5 A4-.5 G4-.5 F#4-.5 /C E4-1 E4-1 E4-1 /A A4-1 A4-.5 B4-.5 A4-.5 G4-.5 /D F#4-1 D4-1 D4-1 /Em B4-1 B4-.5 C5-.5 B4-.5 A4-.5 /C G4-1 E4-1 D4-.5 D4-.5 /D E4-1 A4-1 F#4-1 /G G4-3' }
 ];
 const CHORD = { C: [130.81, 164.81, 196, 261.63, 329.63], F: [87.31, 130.81, 174.61, 220, 261.63], G: [98, 123.47, 146.83, 196, 246.94, 392], D: [146.83, 220, 293.66, 369.99], Em: [82.41, 123.47, 164.81, 196, 246.94, 329.63], A: [110, 164.81, 220, 277.18, 329.63] };
 function hz(n) {
@@ -265,9 +271,19 @@ function audio() {
   if (ac.state === 'suspended') ac.resume();
   return ac;
 }
+/* cuki hangok a többi figurának */
+function tone(type, f0, f1, t, dur, g) {
+  const o = ac.createOscillator(), gn = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur * .8);
+  gn.gain.setValueAtTime(.0001, t); gn.gain.exponentialRampToValueAtTime(g, t + .015); gn.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(gn).connect(ac.destination); o.start(t); o.stop(t + dur + .05);
+}
+function boing() { try { if (!audio()) return; const t = ac.currentTime + .02; tone('sine', 180, 620, t, .14, .3); tone('sine', 620, 240, t + .12, .32, .25); } catch (e) {} }
+function bells() { try { if (!audio()) return; const t = ac.currentTime + .02; for (let i = 0; i < 7; i++) { const f = 2100 + Math.random() * 1100; tone('triangle', f, f * 1.01, t + i * .06 + Math.random() * .03, .25, .09); tone('sine', f * 2.7, f * 2.7, t + i * .06, .12, .03); } } catch (e) {} }
+function squeak() { try { if (!audio()) return; const t = ac.currentTime + .02; tone('triangle', 850, 1500, t, .12, .22); tone('triangle', 950, 1700, t + .16, .14, .22); } catch (e) {} }
 function stopSong() {
   srcs.forEach(x => { try { x.stop(); } catch (e) {} });
-  srcs = []; clearTimeout(songT); peng.classList.remove('playing'); playing = null;
+  srcs = []; clearTimeout(songT); peng.classList.remove('playing'); $('crew').classList.remove('dancing'); playing = null;
 }
 function playSong() {
   const i = nextSong++ % SONGS.length, song = SONGS[i];
@@ -279,8 +295,8 @@ function playSong() {
       if (x[0] === '/') { CHORD[x.slice(1)].forEach((f, j) => pluck(f, t + j * .02, .045)); continue; }
       const [n, d] = x.split('-'); pluck(hz(n), t, .26); t += d * song.b;
     }
-    playing = i; peng.classList.add('playing');
-    songT = setTimeout(() => { peng.classList.remove('playing'); playing = null; srcs = []; }, (t - ac.currentTime) * 1000 + 900);
+    playing = i; peng.classList.add('playing'); $('crew').style.setProperty('--dance', song.d + 's'); $('crew').classList.add('dancing');
+    songT = setTimeout(() => { peng.classList.remove('playing'); $('crew').classList.remove('dancing'); playing = null; srcs = []; }, (t - ac.currentTime) * 1000 + 900);
   } catch (e) {}
   return song.n;
 }
