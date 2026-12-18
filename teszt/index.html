@@ -487,6 +487,8 @@ function audio() {
     if (stale || stuck || ac.state === 'closed' || ac.state === 'interrupted') freshAudio();
   }
   stale = false;
+  /* iPhone: a hang akkor is szóljon, ha a telefon néma módban van (csak érintés után indul) */
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); }
   if (ac.state !== 'running') ac.resume().catch(() => {});
   const u = ac.createBufferSource(); u.buffer = ac.createBuffer(1, 1, 22050); u.connect(ac.destination); u.start(0);
@@ -670,7 +672,8 @@ if (TEST) {
   B.insertAdjacentHTML('beforeend', '<div id="tb"><div id="tbp">' +
     [[315, '5 perc'], [245, '4 perc'], [185, '3 perc'], [125, '2 perc'], [65, '1 perc'], [35, '30 mp'], [13, '10 mp'], [0, 'Buli']].map(([sec, l]) => `<button data-j="${sec}">${l}</button>`).join('') +
     '<br>' + [1, 5, 20].map(v => `<button data-s="${v}"${v === 1 ? ' class="on"' : ''}>\u00d7${v}</button>`).join('') +
-    '</div><button id="tbt">Teszt \u25BE</button></div>');
+    '<div id="tbs" style="color:#fff;padding:4px 6px;font-weight:600"></div></div><button id="tbt">Teszt \u25BE</button></div>');
+  setInterval(() => { $('tbs').textContent = 'Hang: ' + (ac ? ac.state + (stale ? ' (régi)' : '') : 'még nincs elindítva') + (navigator.audioSession ? ' \u00b7 ' + navigator.audioSession.type : ''); }, 500);
   $('tbt').addEventListener('click', () => $('tb').classList.toggle('open'));
   $('tbp').addEventListener('click', e => {
     const bt = e.target.closest('button'); if (!bt) return;
