@@ -78,7 +78,7 @@ repeating-linear-gradient(180deg,transparent 0 4px,#e9dcc0cc 4px 5px),repeating-
 .hurry .fig svg{animation-duration:.8s}
 .strum{transform-box:view-box;transform-origin:92px 86px;animation:strum .45s ease-in-out infinite alternate}
 @keyframes strum{from{transform:rotate(-10deg)}to{transform:rotate(12deg)}}
-.hurry .strum{animation-duration:.2s}.party .strum{animation-duration:.14s}
+.hurry .strum{animation-duration:.2s}.party .strum{animation-duration:.14s}.fig.playing .strum{animation-duration:.16s}
 .party .fig svg{animation:jump .7s cubic-bezier(.3,.7,.4,1) infinite}
 .party .fig:nth-child(2) svg{animation-delay:.15s}.party .fig:nth-child(3) svg{animation-delay:.3s}.party .fig:nth-child(4) svg{animation-delay:.45s}
 @keyframes jump{0%,100%{transform:translateY(0) scale(1.05,.92)}15%{transform:translateY(0) scale(.95,1.06)}50%{transform:translateY(-38%) rotate(6deg)}80%{transform:translateY(0) rotate(-3deg)}}
@@ -186,7 +186,7 @@ const $ = id => document.getElementById(id);
 $('lights').innerHTML = '<i></i>'.repeat(18);
 
 const guitarMsgs = ['Zizi, ma este már gitározhatsz!', 'Ma akkordok jönnek, nem e-mailek!', 'Hangold a gitárt, mindjárt!', 'Az ünnepekre megtanulod a karácsonyi dalokat!', 'Pling-plang!'];
-const waitMsgs = ['Bökj a pingvinre, pengetek!', 'Hajrá, Zizi!', 'Zizi, kitartás!', 'Zizi, mindjárt szabad vagy!', 'Zizi, ezt is kibírod!', 'Kitartás, mindjárt!', 'Már csak egy kávényi idő!', 'Ne nézd az órát… jó, nézd.', 'Valahol már sül a bejgli.', 'Én is nagyon várom!', 'Hajrá, ez az utolsó nap!', 'Hó van, hó van!', 'Már pakolom a bőröndöt.', 'Szia munka, jövőre jövünk!', 'Még egy kicsit kibírjuk!', ...guitarMsgs];
+const waitMsgs = ['Bökj a pingvinre, karácsonyi dalt pengetek!', 'Hajrá, Zizi!', 'Zizi, kitartás!', 'Zizi, mindjárt szabad vagy!', 'Zizi, ezt is kibírod!', 'Kitartás, mindjárt!', 'Már csak egy kávényi idő!', 'Ne nézd az órát… jó, nézd.', 'Valahol már sül a bejgli.', 'Én is nagyon várom!', 'Hajrá, ez az utolsó nap!', 'Hó van, hó van!', 'Már pakolom a bőröndöt.', 'Szia munka, jövőre jövünk!', 'Még egy kicsit kibírjuk!', ...guitarMsgs];
 const lastMin = ['Zizi, készülj!', 'Mindjárt! Mindjárt!', 'Készülj, jön!', 'Utolsó perc!', 'Már érzem a pihenést!'];
 const partyMsgs = ['Pengess, Zizi!', 'Jöhet a gitár!', 'Boldog karácsonyt, Zizi!', 'Zizi, pihi!', 'Ügyes voltál, Zizi!', 'HURRÁ!', 'Vége idénre!', 'Boldog karácsonyt!', 'Pihi!', 'Kellemes ünnepeket!', 'Jár a szünet!', 'Jöhet a bejgli!'];
 
@@ -233,14 +233,57 @@ figs.forEach(f => f.addEventListener('click', () => {
   const b = f.querySelector('.bub');
   const isG = f.dataset.n === '1';
   b.textContent = (l => l[Math.floor(Math.random() * l.length)])(isG ? guitarMsgs : done ? partyMsgs : waitMsgs);
-  if (isG) { strum(CH[Math.floor(Math.random() * 4)], 0); notesFrom(8); }
+  if (isG) {
+    if (playing !== null) { stopSong(); b.textContent = 'Jó, abbahagyom!'; }
+    else b.textContent = '\u266A ' + playSong() + ' \u266A';
+  }
   b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 2400);
 }));
 $('again').addEventListener('click', () => burst(180));
-$('play').addEventListener('click', () => { [0, 1, 2, 3].forEach(i => { strum(CH[[0, 2, 3, 1][i]], i * .9); strum(CH[[0, 2, 3, 1][i]], i * .9 + .45, true); }); notesFrom(20); burst(60); });
+$('play').addEventListener('click', () => {
+  const b = peng.querySelector('.bub');
+  if (playing !== null) { stopSong(); b.textContent = 'Jó, abbahagyom!'; }
+  else { b.textContent = '\u266A ' + playSong() + ' \u266A'; burst(60); }
+  b.classList.add('on'); setTimeout(() => b.classList.remove('on'), 2400);
+});
 
 /* gitárhang: Karplus–Strong pengetés, csak érintésre */
-let ac;
+let ac, srcs = [], playing = null, songT, nextSong = 0;
+/* régi, közkincs karácsonyi dallamok: hang-hossz (ütésben), /X = kísérő akkord */
+const SONGS = [
+  { n: 'Jingle Bells', b: .34, m: '/C E4-1 E4-1 E4-2 /C E4-1 E4-1 E4-2 /C E4-1 G4-1 C4-1.5 D4-.5 /C E4-4 /F F4-1 F4-1 F4-1.5 F4-.5 /C F4-1 E4-1 E4-1 E4-.5 E4-.5 /D E4-1 D4-1 D4-1 E4-1 /G D4-2 G4-2 /C E4-1 E4-1 E4-2 /C E4-1 E4-1 E4-2 /C E4-1 G4-1 C4-1.5 D4-.5 /C E4-4 /F F4-1 F4-1 F4-1.5 F4-.5 /C F4-1 E4-1 E4-1 E4-.5 E4-.5 /G G4-1 G4-1 F4-1 D4-1 /C C4-4' },
+  { n: 'Csendes éj', b: .26, m: '/C G4-3 A4-1 G4-2 /C E4-6 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G B4-6 /C C5-4 C5-2 /C G4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /F A4-4 A4-2 /F C5-3 B4-1 A4-2 /C G4-3 A4-1 G4-2 /C E4-6 /G D5-4 D5-2 /G F5-3 D5-1 B4-2 /C C5-6 /C E5-6 /C C5-3 G4-1 E4-2 /G G4-3 F4-1 D4-2 /C C4-12' },
+  { n: 'We Wish You a Merry Christmas', b: .4, m: 'D4-1 /G G4-1 G4-.5 A4-.5 G4-.5 F#4-.5 /C E4-1 E4-1 E4-1 /A A4-1 A4-.5 B4-.5 A4-.5 G4-.5 /D F#4-1 D4-1 D4-1 /Em B4-1 B4-.5 C5-.5 B4-.5 A4-.5 /C G4-1 E4-1 D4-.5 D4-.5 /D E4-1 A4-1 F#4-1 /G G4-3' }
+];
+const CHORD = { C: [130.81, 164.81, 196, 261.63, 329.63], F: [87.31, 130.81, 174.61, 220, 261.63], G: [98, 123.47, 146.83, 196, 246.94, 392], D: [146.83, 220, 293.66, 369.99], Em: [82.41, 123.47, 164.81, 196, 246.94, 329.63], A: [110, 164.81, 220, 277.18, 329.63] };
+function hz(n) {
+  const m = n.match(/^([A-G])(#?)(\d)$/), k = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[m[1]] + (m[2] ? 1 : 0);
+  return 440 * 2 ** ((k + 12 * (+m[3] + 1) - 69) / 12);
+}
+function audio() {
+  if (!ac) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ac = new A(); }
+  if (ac.state === 'suspended') ac.resume();
+  return ac;
+}
+function stopSong() {
+  srcs.forEach(x => { try { x.stop(); } catch (e) {} });
+  srcs = []; clearTimeout(songT); peng.classList.remove('playing'); playing = null;
+}
+function playSong() {
+  const i = nextSong++ % SONGS.length, song = SONGS[i];
+  try {
+    if (!audio()) return song.n;
+    stopSong();
+    let t = ac.currentTime + .08;
+    for (const x of song.m.split(' ')) {
+      if (x[0] === '/') { CHORD[x.slice(1)].forEach((f, j) => pluck(f, t + j * .02, .045)); continue; }
+      const [n, d] = x.split('-'); pluck(hz(n), t, .26); t += d * song.b;
+    }
+    playing = i; peng.classList.add('playing');
+    songT = setTimeout(() => { peng.classList.remove('playing'); playing = null; srcs = []; }, (t - ac.currentTime) * 1000 + 900);
+  } catch (e) {}
+  return song.n;
+}
 const CH = [[98, 123.47, 146.83, 196, 246.94, 392], [130.81, 164.81, 196, 261.63, 329.63], [146.83, 220, 293.66, 369.99], [82.41, 123.47, 164.81, 196, 246.94, 329.63]];
 function strum(ch, delay, up) {
   try {
@@ -255,7 +298,7 @@ function pluck(f, t, g) {
   for (let i = 0; i < N; i++) y[i] = Math.random() * 2 - 1;
   for (let i = N; i < len; i++) y[i] = .996 * .5 * (y[i - N] + y[i - N + 1]);
   const src = ac.createBufferSource(), gn = ac.createGain();
-  src.buffer = b; gn.gain.value = g; src.connect(gn).connect(ac.destination); src.start(t);
+  src.buffer = b; gn.gain.value = g; src.connect(gn).connect(ac.destination); src.start(t); srcs.push(src);
 }
 
 /* hó + konfetti */
@@ -297,7 +340,7 @@ function loop(t) {
   }
   conf = conf.filter(c => c.life);
   const hurryNow = $('crew').classList.contains('hurry');
-  if (Math.random() < (done ? .08 : hurryNow ? .05 : .012)) notesFrom(1);
+  if (Math.random() < (playing !== null ? .1 : done ? .08 : hurryNow ? .05 : .012)) notesFrom(1);
   for (const n of notes) {
     n.x += n.vx + Math.sin(t / 300 + n.s) * .4; n.y += n.vy; n.life -= .006;
     cx.globalAlpha = Math.max(0, n.life); cx.fillStyle = n.c; cx.font = n.s + 'px sans-serif'; cx.fillText(n.ch, n.x, n.y);
